@@ -32,10 +32,23 @@ input[readonly]{opacity:.8}
 .bar .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .total{font-size:1.15rem;font-weight:700}
 .tw{flex:1}
-.cnt{display:none;font-size:.85rem;margin-top:2px}
-.cnt.on{display:block}
-.lnk{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;padding:6px 4px;margin-inline-start:6px}
+.cnt{display:block;font-size:.85rem;margin-top:2px}
+.lnk{font-size:.85rem;border-radius:999px!important;padding:4px 12px!important;margin-inline-start:8px}
 .row.sel{background:rgba(255,198,26,.20);box-shadow:inset 0 0 0 2px #ffc61a;border-radius:14px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.clrrow{text-align:center;margin:8px 0 14px}
+.clr,#clearall{background:#e0314b;border:2px solid #e0314b;color:#fff;border-radius:12px;font:inherit;font-weight:700;padding:9px 16px}
+.clr:disabled,#clearall:disabled{opacity:.4;box-shadow:none;animation:none!important}
+.clr:not(:disabled),#clearall{animation:clrpulse 2.4s ease-in-out infinite}
+@keyframes clrpulse{0%,100%{box-shadow:0 0 0 0 rgba(224,49,75,.55)}50%{box-shadow:0 0 0 9px rgba(224,49,75,0)}}
+@media (prefers-reduced-motion:reduce){.clr,#clearall{animation:none!important}}
+.cm{position:fixed;inset:0;background:rgba(10,0,30,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.cm.on{display:flex}
+.cmbox{background:var(--card);color:var(--text);border-radius:18px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.45);border:2px solid #ffc61a}
+.cmt{font-size:1.3rem;font-weight:800;margin-bottom:8px}
+.cmp{margin-bottom:16px;line-height:1.5}
+.cmbox button{display:block;width:100%;font:inherit;font-weight:800;font-size:1.1rem;border-radius:14px;padding:15px;margin-top:10px}
+.cm-no{background:var(--accent);color:var(--accent-t);border:0}
+.cm-yes{background:none;color:#e0314b;border:2px solid #e0314b}
 .checknote{border:2px solid #ffc61a;background:rgba(255,198,26,.16);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700}
 .go{background:var(--accent);color:var(--accent-t);border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:700}
 .err{color:var(--warn);font-size:.9rem;min-height:1.2em;margin-top:6px}
@@ -172,7 +185,7 @@ input.bad{border-color:var(--warn);border-width:2px}
   <div class="err" id="err1"></div>
 </div>
 
-<div class="bar" id="bar1"><div class="in"><div class="tw"><div class="total" id="total">סה״כ: ‏0 ₪</div><div class="cnt" id="cnt"><span id="cnttxt"></span><button type="button" class="lnk" id="clearall">ניקוי הכול</button></div></div><button class="go" id="next">המשך לתשלום</button></div></div>
+<div class="bar" id="bar1"><div class="in"><div class="tw"><div class="total" id="total">סה״כ: ‏0 ₪</div><div class="cnt" id="cnt"><span id="cnttxt"></span><button type="button" class="lnk" id="clearall" disabled>ניקוי הכול</button></div></div><button class="go" id="next">המשך לתשלום</button></div></div>
 
 <div class="wrap" id="s2">
   <div class="top"><h1>סיכום ותשלום</h1><div class="logo" role="img" aria-label="ספר הידע"></div></div>
@@ -183,6 +196,12 @@ input.bad{border-color:var(--warn);border-width:2px}
     <pre id="txt"></pre>
     <div class="big" id="bigtotal"></div>
     <div class="feast-now" id="feastnow2"></div>
+  </div>
+
+  <div class="card">
+    <label for="issue"><b>שמתם לב למשהו לא תקין?</b></label>
+    <div class="price">למשל: סכום שלא מתאים למה שהזמנתם, או פריט שלא הזמנתם. אם הכול תקין, אפשר להשאיר ריק.</div>
+    <textarea id="issue" rows="3" placeholder="כתבו כאן רק אם משהו לא נראה נכון"></textarea>
   </div>
 
   <h2>פרטי חשבון להעברה</h2>
@@ -225,6 +244,15 @@ input.bad{border-color:var(--warn);border-width:2px}
   </div>
   <p class="price" style="text-align:center">כדאי לצלם מסך ולשמור את מספר ההזמנה.</p>
   <div class="btns"><button id="again" class="sec">הזמנה חדשה</button></div>
+</div>
+
+<div class="cm" id="cm" role="dialog" aria-modal="true" aria-labelledby="cmt">
+  <div class="cmbox">
+    <div class="cmt" id="cmt">לנקות את כל ההזמנה?</div>
+    <div class="cmp">כל מה שמילאתם ובחרתם בטופס יימחק, כולל השם, המועצה והטלפון, ותתחילו מחדש.</div>
+    <button type="button" class="cm-no" id="cmno">לא, חזרה להזמנה</button>
+    <button type="button" class="cm-yes" id="cmyes">כן, לנקות הכול</button>
+  </div>
 </div>
 
 <script>
@@ -333,19 +361,46 @@ function upd(){
     if(e) e.classList.toggle("sel",on);
   });
   $("cnttxt").textContent = n ? "נבחרו "+n+(n===1?" פריט":" פריטים")+" (מסומנים בצהוב)" : "";
-  $("cnt").classList.toggle("on", n>0);
+  var any = n>0 || hasData();
+  $("clearall").disabled = !any;
+  var cl=document.querySelectorAll(".clr");
+  for(var j=0;j<cl.length;j++) cl[j].disabled = !any;
 }
-$("clearall").onclick=function(){
-  if(!confirm("לנקות את כל הבחירות ולהתחיל מחדש?")) return;
+function hasData(){
+  var ids=["name","council","phone","notes","nums","issue"];
+  for(var i=0;i<ids.length;i++){ var e=$(ids[i]); if(e && e.value.trim()) return true; }
+  return false;
+}
+["name","council","phone","notes","nums","issue"].forEach(function(id){
+  var e=$(id); if(e) e.addEventListener("input", upd);
+});
+function clearAll(){ $("cm").classList.add("on"); $("cmno").focus(); }
+function closeCm(){ $("cm").classList.remove("on"); }
+$("cmno").onclick=closeCm;
+$("cm").onclick=function(e){ if(e.target===this) closeCm(); };
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeCm(); });
+$("cmyes").onclick=function(){ closeCm(); doClear(); };
+function doClear(){
   items.forEach(function(x){qty[x.id]=0});
   var k;
   for(k in selB) delete selB[k];
   for(k in selS) delete selS[k];
   var tl=document.querySelectorAll(".tile.on");
   for(var i=0;i<tl.length;i++) tl[i].classList.remove("on");
-  if($("nums")) $("nums").value="";
+  ["name","council","phone","notes","nums","issue","ref"].forEach(function(id){
+    var e=$(id); if(e){ e.value=""; e.classList.remove("bad"); }
+  });
+  ["errname","errphone","err1","err2"].forEach(function(id){ if($(id)) $(id).textContent=""; });
   refreshSel();
-};
+}
+$("clearall").onclick=clearAll;
+(function(){
+  var host=$("main"), w=document.createElement("div"); w.className="clrrow";
+  var b=document.createElement("button"); b.type="button"; b.className="clr"; b.disabled=true; b.textContent="ניקוי כל ההזמנה ✕";
+  b.onclick=clearAll; w.appendChild(b);
+  var ref=host.previousElementSibling;
+  host.parentNode.insertBefore(w, (ref && ref.tagName==='H2') ? ref : host);
+})();
 
 function orderLines(){
   var lines=[];
@@ -422,6 +477,7 @@ function waMessage(o){
   var d=pairs.filter(function(x){return x.id!=="b0" && qty[x.id]>0});
   if(d.length){ L.push("","📕 *חוברות הפצה:*"); d.forEach(function(x){L.push("▪ "+x.n+": *"+qty[x.id]+"*")}); }
   var nn=$("notes").value.trim(); if(nn) L.push("","📝 *הערות:*",nn);
+  if(o.issue) L.splice(1,0,"","⚠️ *המזמינה דיווחה על חוסר התאמה:*",o.issue);
   L.push("","──────────","*סה״כ לתשלום: "+fmt(o.total)+" ₪*","*שולם בהעברה בנקאית*","*מספר אסמכתא:* "+o.ref);
   return L.join("\n");
 }
@@ -467,7 +523,7 @@ $("send2").onclick=function(){
     orderId:makeId(), date:dateStr(), feast:feastLabel(),
     name:cleanName(), council:$("council").value.trim(), phone:cleanPhone(),
     booklets:selList().join(", ")+($("nums").value.trim()?" | הערה: "+$("nums").value.trim():""),
-    notes:$("notes").value.trim(), ref:$("ref").value.trim(), total:Math.round(sum()*100)/100,
+    notes:$("notes").value.trim(), issue:$("issue").value.trim(), ref:$("ref").value.trim(), total:Math.round(sum()*100)/100,
     items:items.filter(function(x){return qty[x.id]>0}).map(function(x){
       return {name:(x.full||x.n), qty:qty[x.id], price:x.p, sum:Math.round(qty[x.id]*x.p*100)/100};
     })
