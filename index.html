@@ -30,7 +30,13 @@ input[readonly]{opacity:.8}
 .note{color:var(--warn);font-size:.9rem;margin:6px 0}
 .bar{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:3px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .bar .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.total{font-size:1.15rem;font-weight:700;flex:1}
+.total{font-size:1.15rem;font-weight:700}
+.tw{flex:1}
+.cnt{display:none;font-size:.85rem;margin-top:2px}
+.cnt.on{display:block}
+.lnk{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;padding:6px 4px;margin-inline-start:6px}
+.row.sel{background:rgba(255,198,26,.20);box-shadow:inset 0 0 0 2px #ffc61a;border-radius:14px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.checknote{border:2px solid #ffc61a;background:rgba(255,198,26,.16);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700}
 .go{background:var(--accent);color:var(--accent-t);border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:700}
 .err{color:var(--warn);font-size:.9rem;min-height:1.2em;margin-top:6px}
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
@@ -166,13 +172,14 @@ input.bad{border-color:var(--warn);border-width:2px}
   <div class="err" id="err1"></div>
 </div>
 
-<div class="bar" id="bar1"><div class="in"><div class="total" id="total">סה״כ: ‏0 ₪</div><button class="go" id="next">המשך לתשלום</button></div></div>
+<div class="bar" id="bar1"><div class="in"><div class="tw"><div class="total" id="total">סה״כ: ‏0 ₪</div><div class="cnt" id="cnt"><span id="cnttxt"></span><button type="button" class="lnk" id="clearall">ניקוי הכול</button></div></div><button class="go" id="next">המשך לתשלום</button></div></div>
 
 <div class="wrap" id="s2">
   <div class="top"><h1>סיכום ותשלום</h1><div class="logo" role="img" aria-label="ספר הידע"></div></div>
 
   <div class="card">
     <b>סיכום ההזמנה</b>
+    <div class="checknote">בדקו שהפירוט נכון ✓ אם יש שורה שלא הזמנתם, לחצו למטה על "חזרה לעריכת ההזמנה" ותקנו.</div>
     <pre id="txt"></pre>
     <div class="big" id="bigtotal"></div>
     <div class="feast-now" id="feastnow2"></div>
@@ -318,7 +325,27 @@ function sum(){return items.reduce(function(t,x){return t+qty[x.id]*x.p},0)}
 function upd(){
   items.forEach(function(x){$("q_"+x.id).textContent=qty[x.id]});
   $("total").textContent = "סה״כ: ‏"+fmt(sum())+" ₪";
+  var n=0;
+  items.forEach(function(x){
+    var e=$("q_"+x.id);
+    while(e && !(e.classList && e.classList.contains("row"))) e=e.parentNode;
+    var on=qty[x.id]>0; if(on) n++;
+    if(e) e.classList.toggle("sel",on);
+  });
+  $("cnttxt").textContent = n ? "נבחרו "+n+(n===1?" פריט":" פריטים")+" (מסומנים בצהוב)" : "";
+  $("cnt").classList.toggle("on", n>0);
 }
+$("clearall").onclick=function(){
+  if(!confirm("לנקות את כל הבחירות ולהתחיל מחדש?")) return;
+  items.forEach(function(x){qty[x.id]=0});
+  var k;
+  for(k in selB) delete selB[k];
+  for(k in selS) delete selS[k];
+  var tl=document.querySelectorAll(".tile.on");
+  for(var i=0;i<tl.length;i++) tl[i].classList.remove("on");
+  if($("nums")) $("nums").value="";
+  refreshSel();
+};
 
 function orderLines(){
   var lines=[];
